@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A premium, interactive dashboard to track and share BigQuery release notes and updates.">
+    <title>BigQuery Release Notes Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Local Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                    <i class="fa-solid fa-bolt sub-icon"></i>
+                </div>
+                <div>
+                    <h1 id="main-title">BigQuery Release Notes</h1>
+                    <p class="subtitle">Stay updated with Google Cloud BigQuery features and announcements</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <span class="btn-content">
+                        <i class="fa-solid fa-arrows-rotate spinner-icon" id="spinner"></i>
+                        <span>Refresh Notes</span>
+                    </span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-bar">
+            <div class="stat-card">
+                <span class="stat-label">Total Updates</span>
+                <span class="stat-val" id="total-count">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Features</span>
+                <span class="stat-val" id="feature-count">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Announcements</span>
+                <span class="stat-val" id="announcement-count">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Last Checked</span>
+                <span class="stat-val" id="cache-status">Just now</span>
+            </div>
+        </section>
+
+        <!-- Filters and Main Content Grid -->
+        <main class="app-main">
+            <!-- Sidebar Filters -->
+            <aside class="sidebar-filters">
+                <div class="filter-group">
+                    <label for="search-input" class="filter-label">Search Updates</label>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search keywords..." autocomplete="off">
+                        <button id="clear-search" class="clear-btn" style="display: none;"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <span class="filter-label">Filter by Category</span>
+                    <div class="category-filters" id="category-list">
+                        <button class="cat-filter-btn active" data-category="all">
+                            <i class="fa-solid fa-border-all"></i> All Categories
+                        </button>
+                        <!-- Dynamic categories will be added here -->
+                    </div>
+                </div>
+
+                <div class="sidebar-footer">
+                    <p>XML Feed: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">BigQuery XML <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p>
+                    <p class="copyright">&copy; 2026 BigQuery Notes Tracker</p>
+                </div>
+            </aside>
+
+            <!-- Release Notes List -->
+            <section class="content-area">
+                <div class="loading-state" id="loading-state">
+                    <div class="orbit-spinner">
+                        <div class="orbit"></div>
+                        <div class="orbit"></div>
+                        <div class="orbit"></div>
+                    </div>
+                    <p>Fetching latest release notes...</p>
+                </div>
+
+                <div class="error-state" id="error-state" style="display: none;">
+                    <i class="fa-solid fa-triangle-exclamation warning-icon"></i>
+                    <h2>Failed to Load Notes</h2>
+                    <p id="error-message">Something went wrong while fetching the BigQuery release feed.</p>
+                    <button id="retry-btn" class="btn btn-secondary">Retry Fetch</button>
+                </div>
+
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <i class="fa-solid fa-box-open empty-icon"></i>
+                    <h2>No updates match your filters</h2>
+                    <p>Try resetting the search terms or choosing a different category.</p>
+                    <button id="reset-filters-btn" class="btn btn-secondary">Reset Filters</button>
+                </div>
+
+                <div class="notes-grid" id="notes-grid" style="display: none;">
+                    <!-- Note Cards injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Tweet Modal -->
+    <div class="modal-backdrop" id="tweet-modal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-header-title">
+                    <i class="fa-brands fa-x-twitter tweet-modal-icon"></i>
+                    <h2>Compose Tweet</h2>
+                </div>
+                <button class="modal-close" id="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="tweet-preview-container">
+                    <div class="tweet-user-avatar">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div class="tweet-box-content">
+                        <div class="tweet-user-meta">
+                            <span class="user-display-name">Developer</span>
+                            <span class="user-handle">@gcp_tracker</span>
+                        </div>
+                        <textarea id="tweet-textarea" placeholder="What's happening?" maxlength="280"></textarea>
+                        
+                        <!-- Rich card reference in the tweet draft -->
+                        <div class="tweet-attached-note">
+                            <span id="tweet-note-date" class="note-date">June 16, 2026</span>
+                            <span id="tweet-note-badge" class="badge">Feature</span>
+                            <p id="tweet-note-text" class="note-snippet">Table Explorer behavior is moving to the Reference panel...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tweet-meta-controls">
+                    <div class="char-count-container">
+                        <svg class="progress-ring" width="30" height="30">
+                            <circle class="progress-ring__circle-bg" stroke="#1f2937" stroke-width="3" fill="transparent" r="12" cx="15" cy="15"/>
+                            <circle class="progress-ring__circle" id="char-progress" stroke="#3b82f6" stroke-width="3" fill="transparent" r="12" cx="15" cy="15"/>
+                        </svg>
+                        <span id="char-count">280</span>
+                    </div>
+                    <button id="send-tweet-btn" class="btn btn-tweet">
+                        <i class="fa-brands fa-x-twitter"></i>
+                        <span>Post to X</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Local JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
