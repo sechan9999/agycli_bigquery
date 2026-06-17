@@ -71,7 +71,7 @@ def upload_file(file_path, folder_id=None, mime_type=None):
             fields='id, name, webViewLink'
         ).execute()
         
-        print(f"\n✅ Upload Successful!")
+        print(f"\n[SUCCESS] Upload Successful!")
         print(f"File Name: {file.get('name')}")
         print(f"File ID:   {file.get('id')}")
         print(f"View Link: {file.get('webViewLink')}")
